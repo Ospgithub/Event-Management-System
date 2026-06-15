@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Event Management System</title>
+  <style>
+    /* ---- Basic Reset & Font ---- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      color: #333;
+    }
+
+    /* ---- Header ---- */
+    header {
+      background: #4f46e5;
+      color: white;
+      padding: 16px 24px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    /* ---- Tab Navigation ---- */
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid #e0e0e0;
+      padding: 0 24px;
+    }
+    .tab-btn {
+      padding: 14px 24px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 15px;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active {
+      color: #4f46e5;
+      border-bottom-color: #4f46e5;
+      font-weight: bold;
+    }
+
+    /* ---- Main Content Area ---- */
+    .content { padding: 24px; max-width: 1000px; margin: 0 auto; }
+
+    /* ---- Section (each tab panel) ---- */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ---- Section Header Row ---- */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .section-header h2 { font-size: 20px; }
+
+    /* ---- Add Button ---- */
+    .btn-add {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-add:hover { background: #4338ca; }
+
+    /* ---- Search Box ---- */
+    .search-box {
+      margin-bottom: 12px;
+    }
+    .search-box input {
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 280px;
+      font-size: 14px;
+    }
+
+    /* ---- Table ---- */
+    table {
+      width: 100%;
+      background: white;
+      border-radius: 8px;
+      border-collapse: collapse;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    th {
+      background: #f8f8f8;
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 13px;
+      color: #666;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 14px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
+
+    /* ---- Action Buttons in Table ---- */
+    .btn-edit {
+      background: #e0e7ff;
+      color: #4f46e5;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      margin-right: 6px;
+    }
+    .btn-edit:hover { background: #c7d2fe; }
+
+    .btn-delete {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-delete:hover { background: #fecaca; }
+
+    /* ---- Empty State ---- */
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+      font-size: 15px;
+    }
+
+    /* ---- Modal Overlay ---- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    /* ---- Modal Box ---- */
+    .modal {
+      background: white;
+      border-radius: 10px;
+      padding: 28px;
+      width: 420px;
+      max-width: 95%;
+    }
+    .modal h3 { margin-bottom: 20px; font-size: 18px; }
+
+    /* ---- Form Fields ---- */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #555;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: #4f46e5;
+    }
+
+    /* ---- Modal Buttons ---- */
+    .modal-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn-cancel {
+      padding: 9px 18px;
+      background: #f3f4f6;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-cancel:hover { background: #e5e7eb; }
+
+    .btn-save {
+      padding: 9px 18px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-save:hover { background: #4338ca; }
+
+    /* ---- Error Message ---- */
+    .error-msg {
+      background: #fee2e2;
+      color: #dc2626;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ---- Toast ---- */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      z-index: 999;
+    }
+    #toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+<header>Event Management System</header>
+
+<!-- Tab Navigation -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('events')">Events</button>
+  <button class="tab-btn" onclick="showTab('attendees')">Attendees</button>
+  <button class="tab-btn" onclick="showTab('organizers')">Organizers</button>
+</div>
+
+<div class="content">
+
+  <!-- ===================== EVENTS SECTION ===================== -->
+  <div id="section-events" class="section active">
+    <div class="section-header">
+      <h2>Events</h2>
+      <button class="btn-add" onclick="openModal('event')">+ Add Event</button>
+    </div>
+    <div class="search-box">
+      <input type="text" id="search-events" placeholder="Search events..." oninput="renderEvents()">
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Title</th>
+          <th>Date</th>
+          <th>Location</th>
+          <th>Organizer</th>
+          <th>Attendees</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="events-table"></tbody>
+    </table>
+  </div>
+
+  <!-- ===================== ATTENDEES SECTION ===================== -->
+  <div id="section-attendees" class="section">
+    <div class="section-header">
+      <h2>Attendees</h2>
+      <button class="btn-add" onclick="openModal('attendee')">+ Add Attendee</button>
+    </div>
+    <div class="search-box">
+      <input type="text" id="search-attendees" placeholder="Search attendees..." oninput="renderAttendees()">
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Event</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="attendees-table"></tbody>
+    </table>
+  </div>
+
+  <!-- ===================== ORGANIZERS SECTION ===================== -->
+  <div id="section-organizers" class="section">
+    <div class="section-header">
+      <h2>Organizers</h2>
+      <button class="btn-add" onclick="openModal('organizer')">+ Add Organizer</button>
+    </div>
+    <div class="search-box">
+      <input type="text" id="search-organizers" placeholder="Search organizers..." oninput="renderOrganizers()">
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Events</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="organizers-table"></tbody>
+    </table>
+  </div>
+
+</div><!-- /content -->
+
+
+<!-- ===================== EVENT MODAL ===================== -->
+<div class="modal-overlay" id="event-modal">
+  <div class="modal">
+    <h3 id="event-modal-title">Add Event</h3>
+    <div class="error-msg" id="event-error"></div>
+    <input type="hidden" id="event-id">
+    <div class="field">
+      <label>Title *</label>
+      <input type="text" id="event-title" placeholder="e.g. Tech Summit 2026">
+    </div>
+    <div class="field">
+      <label>Date *</label>
+      <input type="date" id="event-date">
+    </div>
+    <div class="field">
+      <label>Location *</label>
+      <input type="text" id="event-location" placeholder="e.g. New York, NY">
+    </div>
+    <div class="field">
+      <label>Organizer *</label>
+      <select id="event-organizer">
+        <option value="">-- Select Organizer --</option>
+      </select>
+    </div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeModal('event')">Cancel</button>
+      <button class="btn-save" onclick="saveEvent()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ATTENDEE MODAL ===================== -->
+<div class="modal-overlay" id="attendee-modal">
+  <div class="modal">
+    <h3 id="attendee-modal-title">Add Attendee</h3>
+    <div class="error-msg" id="attendee-error"></div>
+    <input type="hidden" id="attendee-id">
+    <div class="field">
+      <label>Name *</label>
+      <input type="text" id="attendee-name" placeholder="e.g. John Smith">
+    </div>
+    <div class="field">
+      <label>Email *</label>
+      <input type="email" id="attendee-email" placeholder="john@email.com">
+    </div>
+    <div class="field">
+      <label>Event *</label>
+      <select id="attendee-event">
+        <option value="">-- Select Event --</option>
+      </select>
+    </div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeModal('attendee')">Cancel</button>
+      <button class="btn-save" onclick="saveAttendee()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ORGANIZER MODAL ===================== -->
+<div class="modal-overlay" id="organizer-modal">
+  <div class="modal">
+    <h3 id="organizer-modal-title">Add Organizer</h3>
+    <div class="error-msg" id="organizer-error"></div>
+    <input type="hidden" id="organizer-id">
+    <div class="field">
+      <label>Name *</label>
+      <input type="text" id="organizer-name" placeholder="e.g. Alice Johnson">
+    </div>
+    <div class="field">
+      <label>Email *</label>
+      <input type="email" id="organizer-email" placeholder="alice@org.com">
+    </div>
+    <div class="field">
+      <label>Phone</label>
+      <input type="text" id="organizer-phone" placeholder="e.g. +1-555-0101">
+    </div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeModal('organizer')">Cancel</button>
+      <button class="btn-save" onclick="saveOrganizer()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+
+<script>
+// ============================================================
+// Data stored from API responses
+// ============================================================
+let events = [];
+let attendees = [];
+let organizers = [];
+
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function showTab(name) {
+  // Hide all sections
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+  // Show selected section
+  document.getElementById('section-' + name).classList.add('active');
+  event.target.classList.add('active');
+
+  // Load data for that tab
+  if (name === 'events') loadEvents();
+  if (name === 'attendees') loadAttendees();
+  if (name === 'organizers') loadOrganizers();
+}
+
+
+// ============================================================
+// TOAST (simple notification)
+// ============================================================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+
+// ============================================================
+// MODAL HELPERS
+// ============================================================
+function openModal(type) {
+  // Clear fields
+  document.getElementById(type + '-id').value = '';
+  document.getElementById(type + '-modal-title').textContent = 'Add ' + type.charAt(0).toUpperCase() + type.slice(1);
+  document.getElementById(type + '-error').classList.remove('show');
+
+  if (type === 'event') {
+    document.getElementById('event-title').value = '';
+    document.getElementById('event-date').value = '';
+    document.getElementById('event-location').value = '';
+    document.getElementById('event-organizer').value = '';
+    populateOrganizerDropdown();
+  }
+  if (type === 'attendee') {
+    document.getElementById('attendee-name').value = '';
+    document.getElementById('attendee-email').value = '';
+    document.getElementById('attendee-event').value = '';
+    populateEventDropdown();
+  }
+  if (type === 'organizer') {
+    document.getElementById('organizer-name').value = '';
+    document.getElementById('organizer-email').value = '';
+    document.getElementById('organizer-phone').value = '';
+  }
+
+  document.getElementById(type + '-modal').classList.add('open');
+}
+
+function closeModal(type) {
+  document.getElementById(type + '-modal').classList.remove('open');
+}
+
+function showError(type, msg) {
+  const el = document.getElementById(type + '-error');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+// Populate organizer dropdown in event form
+function populateOrganizerDropdown() {
+  const sel = document.getElementById('event-organizer');
+  sel.innerHTML = '<option value="">-- Select Organizer --</option>';
+  organizers.forEach(o => {
+    sel.innerHTML += `<option value="${o.id}">${o.name}</option>`;
+  });
+}
+
+// Populate event dropdown in attendee form
+function populateEventDropdown() {
+  const sel = document.getElementById('attendee-event');
+  sel.innerHTML = '<option value="">-- Select Event --</option>';
+  events.forEach(e => {
+    sel.innerHTML += `<option value="${e.id}">${e.title}</option>`;
+  });
+}
+
+
+// ============================================================
+// EVENTS — Load, Render, Save, Edit, Delete
+// ============================================================
+async function loadEvents() {
+  const res = await fetch('/events');
+  events = await res.json();
+  renderEvents();
+}
+
+function renderEvents() {
+  const search = document.getElementById('search-events').value.toLowerCase();
+  const filtered = events.filter(e =>
+    e.title.toLowerCase().includes(search) ||
+    e.location.toLowerCase().includes(search)
+  );
+  const tbody = document.getElementById('events-table');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty">No events found.</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((e, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${e.title}</td>
+      <td>${e.date}</td>
+      <td>${e.location}</td>
+      <td>${e.organizer_name}</td>
+      <td>${e.attendee_count}</td>
+      <td>
+        <button class="btn-edit" onclick="editEvent(${e.id})">Edit</button>
+        <button class="btn-delete" onclick="deleteEvent(${e.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function saveEvent() {
+  const id = document.getElementById('event-id').value;
+  const title = document.getElementById('event-title').value.trim();
+  const date = document.getElementById('event-date').value;
+  const location = document.getElementById('event-location').value.trim();
+  const organizer_id = document.getElementById('event-organizer').value;
+
+  if (!title || !date || !location || !organizer_id) {
+    showError('event', 'Please fill in all required fields.');
+    return;
+  }
+
+  const body = { title, date, location, organizer_id: parseInt(organizer_id) };
+  const url = id ? `/events/${id}` : '/events';
+  const method = id ? 'PUT' : 'POST';
+
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (res.ok) {
+    closeModal('event');
+    await loadEvents();
+    showToast(id ? 'Event updated!' : 'Event added!');
+  } else {
+    const data = await res.json();
+    showError('event', data.error || 'Something went wrong.');
+  }
+}
+
+async function editEvent(id) {
+  await loadOrganizers(); // Make sure organizers list is fresh
+  const e = events.find(e => e.id === id);
+  if (!e) return;
+
+  document.getElementById('event-id').value = e.id;
+  document.getElementById('event-modal-title').textContent = 'Edit Event';
+  document.getElementById('event-error').classList.remove('show');
+  populateOrganizerDropdown();
+  document.getElementById('event-title').value = e.title;
+  document.getElementById('event-date').value = e.date;
+  document.getElementById('event-location').value = e.location;
+  document.getElementById('event-organizer').value = e.organizer_id;
+  document.getElementById('event-modal').classList.add('open');
+}
+
+async function deleteEvent(id) {
+  if (!confirm('Delete this event? All its attendees will also be removed.')) return;
+  await fetch(`/events/${id}`, { method: 'DELETE' });
+  await loadEvents();
+  showToast('Event deleted.');
+}
+
+
+// ============================================================
+// ATTENDEES — Load, Render, Save, Edit, Delete
+// ============================================================
+async function loadAttendees() {
+  const res = await fetch('/attendees');
+  attendees = await res.json();
+  renderAttendees();
+}
+
+function renderAttendees() {
+  const search = document.getElementById('search-attendees').value.toLowerCase();
+  const filtered = attendees.filter(a =>
+    a.name.toLowerCase().includes(search) ||
+    a.email.toLowerCase().includes(search)
+  );
+  const tbody = document.getElementById('attendees-table');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty">No attendees found.</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((a, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${a.name}</td>
+      <td>${a.email}</td>
+      <td>${a.event_title}</td>
+      <td>
+        <button class="btn-edit" onclick="editAttendee(${a.id})">Edit</button>
+        <button class="btn-delete" onclick="deleteAttendee(${a.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function saveAttendee() {
+  const id = document.getElementById('attendee-id').value;
+  const name = document.getElementById('attendee-name').value.trim();
+  const email = document.getElementById('attendee-email').value.trim();
+  const event_id = document.getElementById('attendee-event').value;
+
+  if (!name || !email || !event_id) {
+    showError('attendee', 'Please fill in all required fields.');
+    return;
+  }
+
+  const body = { name, email, event_id: parseInt(event_id) };
+  const url = id ? `/attendees/${id}` : '/attendees';
+  const method = id ? 'PUT' : 'POST';
+
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (res.ok) {
+    closeModal('attendee');
+    await loadAttendees();
+    showToast(id ? 'Attendee updated!' : 'Attendee added!');
+  } else {
+    const data = await res.json();
+    showError('attendee', data.error || 'Something went wrong.');
+  }
+}
+
+async function editAttendee(id) {
+  await loadEvents(); // Make sure events list is fresh
+  const a = attendees.find(a => a.id === id);
+  if (!a) return;
+
+  document.getElementById('attendee-id').value = a.id;
+  document.getElementById('attendee-modal-title').textContent = 'Edit Attendee';
+  document.getElementById('attendee-error').classList.remove('show');
+  populateEventDropdown();
+  document.getElementById('attendee-name').value = a.name;
+  document.getElementById('attendee-email').value = a.email;
+  document.getElementById('attendee-event').value = a.event_id;
+  document.getElementById('attendee-modal').classList.add('open');
+}
+
+async function deleteAttendee(id) {
+  if (!confirm('Delete this attendee?')) return;
+  await fetch(`/attendees/${id}`, { method: 'DELETE' });
+  await loadAttendees();
+  showToast('Attendee deleted.');
+}
+
+
+// ============================================================
+// ORGANIZERS — Load, Render, Save, Edit, Delete
+// ============================================================
+async function loadOrganizers() {
+  const res = await fetch('/organizers');
+  organizers = await res.json();
+  renderOrganizers();
+}
+
+function renderOrganizers() {
+  const search = document.getElementById('search-organizers').value.toLowerCase();
+  const filtered = organizers.filter(o =>
+    o.name.toLowerCase().includes(search) ||
+    o.email.toLowerCase().includes(search)
+  );
+  const tbody = document.getElementById('organizers-table');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty">No organizers found.</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((o, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${o.name}</td>
+      <td>${o.email}</td>
+      <td>${o.phone || '—'}</td>
+      <td>${o.event_count}</td>
+      <td>
+        <button class="btn-edit" onclick="editOrganizer(${o.id})">Edit</button>
+        <button class="btn-delete" onclick="deleteOrganizer(${o.id})">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function saveOrganizer() {
+  const id = document.getElementById('organizer-id').value;
+  const name = document.getElementById('organizer-name').value.trim();
+  const email = document.getElementById('organizer-email').value.trim();
+  const phone = document.getElementById('organizer-phone').value.trim();
+
+  if (!name || !email) {
+    showError('organizer', 'Name and email are required.');
+    return;
+  }
+
+  const body = { name, email, phone };
+  const url = id ? `/organizers/${id}` : '/organizers';
+  const method = id ? 'PUT' : 'POST';
+
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (res.ok) {
+    closeModal('organizer');
+    await loadOrganizers();
+    showToast(id ? 'Organizer updated!' : 'Organizer added!');
+  } else {
+    const data = await res.json();
+    showError('organizer', data.error || 'Something went wrong.');
+  }
+}
+
+async function editOrganizer(id) {
+  const o = organizers.find(o => o.id === id);
+  if (!o) return;
+
+  document.getElementById('organizer-id').value = o.id;
+  document.getElementById('organizer-modal-title').textContent = 'Edit Organizer';
+  document.getElementById('organizer-error').classList.remove('show');
+  document.getElementById('organizer-name').value = o.name;
+  document.getElementById('organizer-email').value = o.email;
+  document.getElementById('organizer-phone').value = o.phone || '';
+  document.getElementById('organizer-modal').classList.add('open');
+}
+
+async function deleteOrganizer(id) {
+  if (!confirm('Delete this organizer? Their events will also be removed.')) return;
+  await fetch(`/organizers/${id}`, { method: 'DELETE' });
+  await loadOrganizers();
+  showToast('Organizer deleted.');
+}
+
+
+// ============================================================
+// INITIAL LOAD — Load events when page opens
+// ============================================================
+loadEvents();
+loadOrganizers(); // Pre-load for dropdowns
+</script>
+</body>
+</html>
